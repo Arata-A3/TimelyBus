@@ -568,7 +568,7 @@
         };
         // @@TIMETABLE_END
 
-        const APP_VERSION = '1.4.0';
+        const APP_VERSION = '1.4.1';
 
         const PDF_FILES = [
             { name: 'a1_naruto_weekday.pdf', label: '鳴門線 平日' },
@@ -708,6 +708,24 @@
                 result.push(...dayTrips);
             }
             return result.slice(0, count);
+        };
+
+        // 今日すでに発車した便のうち、直近のものを古い順に最大count本返す
+        const getPrevious = (from, to, now, count) => {
+            if (from === to) return [];
+            const dir = from < to ? 'down' : 'up';
+            const dayType = state.dayOverride || autoDayType(now);
+            const list = [];
+            for (const trip of TIMETABLE[dayType][dir]) {
+                const dep = trip.times[from], arr = trip.times[to];
+                if (dep == null || arr == null) continue;
+                const depMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, dep).getTime();
+                if (depMs >= now.getTime() - DEPARTED_GRACE_MS) continue;
+                const arrMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, arr).getTime();
+                list.push({ ...trip, dep, arr, depMs, arrMs, offset: 0, dayType, id: `${dayType}-0-${dir}-${trip.no}-${dep}` });
+            }
+            list.sort((a, b) => a.depMs - b.depMs);
+            return list.slice(-count);
         };
 
         // 時刻を指定して探す。depart: その時刻以降で最初に出る便 / arrive: その時刻までに着く最後の便
@@ -904,7 +922,7 @@
             state.tickId = setInterval(tick, 1000);
         };
 
-        const renderResults = (container, trips, now) => {
+        const renderResults = (container, trips, prev, now) => {
             if (state.from === state.to) {
                 container.innerHTML = `<div class="glass-card muted" style="text-align:center">乗車と降車に別の停留所を選んでください。</div>`;
                 return;
@@ -926,16 +944,23 @@
                     <div class="trip-meta">所要 ${next.arr - next.dep}分 ・ 行先番号 ${esc(next.no)} ・ ${esc(MARKS[next.mark] || '')}</div>
                     <button class="btn" style="margin-top: 20px;" onclick="actions.ride('${next.id}')">このバスに乗る</button>
                 </div>
-                ${rest.length ? `
+                ${prev.length || rest.length ? `
                 <div>
-                    <h3 class="small muted" style="margin: 0 2px 8px;">その後の便</h3>
+                    <h3 class="small muted" style="margin: 0 2px 8px;">前後の便</h3>
                     <div class="trip-list">
-                        ${rest.map(t => {
+                        ${prev.map(t => `
+                            <div class="trip-item past">
+                                <div class="t">${fmtHM(t.dep)} 発 <span class="arr">→ ${fmtHM(t.arr)} 着</span></div>
+                                <div class="remain" data-dep="${t.depMs}">--</div>
+                                <div class="sub">所要${t.arr - t.dep}分 ・ ${esc(MARKS[t.mark] || '')}</div>
+                                ${t.arrMs > now.getTime() ? `<button class="ride" onclick="actions.ride('${t.id}')">乗る</button>` : '<span></span>'}
+                            </div>`).join('')}
+                        ${[next, ...rest].map(t => {
                             const sep = t.offset !== lastOffset ? `<div class="day-sep">${t.offset === 1 ? '明日' : '明後日以降'}（${DAY_LABEL[t.dayType]}ダイヤ）</div>` : '';
                             lastOffset = t.offset;
                             return `${sep}
-                            <div class="trip-item">
-                                <div class="t">${fmtHM(t.dep)} 発 <span class="arr">→ ${fmtHM(t.arr)} 着</span></div>
+                            <div class="trip-item ${t === next ? 'best' : ''}">
+                                <div class="t">${fmtHM(t.dep)} 発 <span class="arr">→ ${fmtHM(t.arr)} 着</span>${t === next ? '<span class="tag">次の便</span>' : ''}</div>
                                 <div class="remain" data-dep="${t.depMs}">--</div>
                                 <div class="sub">所要${t.arr - t.dep}分 ・ ${esc(MARKS[t.mark] || '')}</div>
                                 <button class="ride" onclick="actions.ride('${t.id}')">乗る</button>
@@ -1119,10 +1144,11 @@
 
             if (state.mode === 'now') {
                 const trips = getUpcoming(state.from, state.to, now, 6);
-                lastTrips = trips;
-                const signature = `now-${state.from}-${state.to}-${state.dayOverride}-` + trips.map(t => t.id).join(',');
+                const prev = trips.length ? getPrevious(state.from, state.to, now, 2) : [];
+                lastTrips = [...prev, ...trips];
+                const signature = `now-${state.from}-${state.to}-${state.dayOverride}-` + lastTrips.map(t => t.id).join(',');
                 if (signature !== state.lastSignature) {
-                    renderResults(container, trips, now);
+                    renderResults(container, trips, prev, now);
                     state.lastSignature = signature;
                 }
             } else {
