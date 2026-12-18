@@ -1,6 +1,6 @@
 {
-    "name": "TimelyBus 徳島バス時刻表",
-    "short_name": "TimelyBus",
+    "name": "徳島バス時刻表",
+    "short_name": "徳島バス時刻表",
     "description": "徳島バスの時刻表（PDF）をスマホで見やすく表示し、次のバスまでの残り時間をカウントダウンするアプリ。",
     "lang": "ja",
     "start_url": "./",
