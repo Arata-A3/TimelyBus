@@ -31,7 +31,8 @@
 .vh-t-etc { background: #6b6b78; }
 .vh-minor { margin: 6px 0 0; font-size: 12px; opacity: .6; }
 .vh-empty { margin: 24px 0; text-align: center; opacity: .6; font-size: 13px; }
-.vh-link { cursor: pointer; }`;
+.vh-link { cursor: pointer; }
+.vh-link:hover { text-decoration: underline; }`;
     const KINDS = [['all', 'すべて'], ['追加', '追加'], ['変更', '変更'], ['修正', '修正'], ['ほか', 'ほか']];
     const TAG_CLASS = { '追加': 'vh-t-add', '変更': 'vh-t-chg', '修正': 'vh-t-fix', 'ほか': 'vh-t-etc' };
     const MINOR = /^(軽微な修正|バグ修正)$/;
@@ -101,10 +102,18 @@
         body.scrollTop = 0;
     }
 
-    function build() {
+    // 見た目の指定は最初に一度だけ入れる（attach の時点で入れないと、開く前は押せる見た目にならない）
+    let styled = false;
+    function ensureStyle() {
+        if (styled) return;
+        styled = true;
         const st = document.createElement('style');
         st.textContent = STYLE;
         document.head.appendChild(st);
+    }
+
+    function build() {
+        ensureStyle();
         dialog = document.createElement('dialog');
         dialog.className = 'vh-dialog';
         dialog.innerHTML = '<div class="vh-head"><h2>変更の記録</h2><button type="button" class="vh-close" aria-label="閉じる">'
@@ -136,6 +145,7 @@
 
     function attach(el, url) {
         if (!el) return;
+        ensureStyle();
         el.classList.add('vh-link');
         el.setAttribute('role', 'button');
         el.setAttribute('tabindex', '0');
