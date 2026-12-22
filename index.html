@@ -818,7 +818,7 @@
                     <p class="muted" style="margin-bottom: 32px;">徳島バス 時刻表・カウントダウン</p>
                     <div style="display: grid; gap: 12px;">
                         <button class="btn btn-primary" onclick="router.navigate('countdown')">バスを調べる・カウントダウン</button>
-                        ${last ? `<button class="btn" onclick="router.navigate('view', '${last.name}')">前回の時刻表を開く（${esc(last.label)}）</button>` : ''}
+                        ${last ? `<button class="btn" onclick="router.navigate('view', '${last.name}')">前回の時刻表を開く<span class="small" style="display: block; opacity: 0.7; font-weight: 400;">${esc(last.label)}</span></button>` : ''}
                         <button class="btn" onclick="router.navigate('pdf')">時刻表PDFを見る</button>
                         <button class="btn" onclick="router.navigate('settings')">設定</button>
                     </div>
@@ -849,7 +849,7 @@
                             <button class="${theme === 'light' ? 'active' : ''}" onclick="actions.setTheme('light')">ライト</button>
                             <button class="${theme === 'dark' ? 'active' : ''}" onclick="actions.setTheme('dark')">ダーク</button>
                         </div>
-                        <div class="small muted">「自動」はスマホの設定（ライト／ダーク）に合わせます。屋外ではライトが見やすくなります。</div>
+                        <div class="small muted">「自動」はスマホのライト・ダークの設定に合わせます。屋外ではライトが見やすくなります。</div>
                     </div>
                 </div>
                 <div class="glass-card">
@@ -910,7 +910,7 @@
                         </div>
                     </div>` : ''}
                     <div style="margin-top: 14px;">
-                        <div class="small muted" style="margin-bottom: 4px;">ダイヤ（${dayName}は${DAY_LABEL[autoDayType(baseDate)]}）</div>
+                        <div class="small muted" style="margin-bottom: 4px;">${dayName}は${DAY_LABEL[autoDayType(baseDate)]}ダイヤ</div>
                         <div class="seg">
                             <button class="${mode === 'auto' ? 'active' : ''}" onclick="actions.setDay(null)">自動</button>
                             <button class="${mode === 'weekday' ? 'active' : ''}" onclick="actions.setDay('weekday')">平日</button>
@@ -919,7 +919,7 @@
                     </div>
                 </div>
                 <div id="cd-results" style="display: grid; gap: 16px;"></div>
-                <p class="small muted">鳴門線の主要停留所のみ対応（${esc(PDF_FILES[0].label)}・${esc(PDF_FILES[1].label)}のPDFより）。道路状況により遅れることがあります。</p>
+                <p class="small muted">鳴門線の主要停留所のみ対応しています。道路状況により遅れることがあります。</p>
             `;
             state.lastSignature = '';
             tick();
@@ -960,7 +960,7 @@
                                 ${t.arrMs > now.getTime() ? `<button class="ride" onclick="actions.ride('${t.id}')">乗る</button>` : '<span></span>'}
                             </div>`).join('')}
                         ${[next, ...rest].map(t => {
-                            const sep = t.offset !== lastOffset ? `<div class="day-sep">${t.offset === 1 ? '明日' : '明後日以降'}（${DAY_LABEL[t.dayType]}ダイヤ）</div>` : '';
+                            const sep = t.offset !== lastOffset ? `<div class="day-sep">${t.offset === 1 ? '明日' : '明後日以降'}・${DAY_LABEL[t.dayType]}ダイヤ</div>` : '';
                             lastOffset = t.offset;
                             return `${sep}
                             <div class="trip-item ${t === next ? 'best' : ''}">
@@ -1334,7 +1334,7 @@
                     console.error(err);
                     inner.innerHTML = `
                         <div class="viewer-msg">
-                            時刻表を表示できませんでした（オフラインの可能性があります）。<br><br>
+                            時刻表を表示できませんでした。オフラインの可能性があります。<br><br>
                             <a class="btn btn-primary" href="./pdf/${name}" target="_blank" style="max-width: 280px; margin: 0 auto;">ブラウザでPDFを開く</a>
                         </div>`;
                 });
@@ -1363,9 +1363,9 @@
                     if (saved) {
                         s.scrollLeft = saved.x * s.scrollWidth;
                         s.scrollTop = saved.y * s.scrollHeight;
-                        this.hint(`前回の倍率（${Math.round(v.zoom * 100)}%）で表示しています`);
+                        this.hint(`前回の倍率 ${Math.round(v.zoom * 100)}% で表示しています`);
                     } else {
-                        this.hint('2本指で拡大・縮小／ダブルタップで切替（倍率は記憶されます）');
+                        this.hint('2本指で拡大・縮小、ダブルタップで切替。倍率は記憶されます');
                     }
                 });
             },
@@ -1565,7 +1565,7 @@
             saveFavorites: () => store.set('favorites', state.favorites),
             addFav: () => {
                 const fallback = `${STOPS[state.from]}→${STOPS[state.to]}`;
-                const name = window.prompt('この区間の名前（例：通勤 行き）', fallback);
+                const name = window.prompt('この区間の名前を入力してください。例：通勤 行き', fallback);
                 if (name === null) return;
                 state.favorites.push({ name: name.trim().slice(0, 20) || fallback, from: state.from, to: state.to });
                 actions.saveFavorites();

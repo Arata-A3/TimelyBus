@@ -1,6 +1,7 @@
 {
-  "version": "3.12",
+  "version": "3.13",
   "history": [
+    { "version": "3.13", "date": "2026-12-23", "changes": ["軽微な修正"] },
     { "version": "3.12", "date": "2026-12-23", "changes": ["軽微な修正"] },
     { "version": "3.11", "date": "2026-12-23", "changes": ["変更の記録の表示を追加"] },
     { "version": "3.10", "date": "2026-12-18", "changes": ["軽微な修正"] },
