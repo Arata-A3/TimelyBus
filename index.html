@@ -15,6 +15,7 @@
         } catch (e) { }
     </script>
     <link rel="manifest" href="./manifest.webmanifest">
+    <script src="./version-history.js"></script>
     <link rel="apple-touch-icon" href="./icon.png">
     <link rel="icon" href="./icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -569,7 +570,8 @@
         };
         // @@TIMETABLE_END
 
-        const APP_VERSION = '1.4.2';
+        // バージョンは version.json から読む（読めるまでは空）
+        let APP_VERSION = '';
 
         const PDF_FILES = [
             { name: 'a1_naruto_weekday.pdf', label: '鳴門線 平日' },
@@ -803,6 +805,7 @@
             else if (page.name === 'pdf') renderPdfList(root);
             else if (page.name === 'settings') renderSettings(root);
             else if (page.name === 'view') viewer.open(root, page.arg);
+            root.querySelectorAll('.app-version').forEach(el => VersionHistory.attach(el, './version.json'));
             window.scrollTo(0, 0);
         };
 
@@ -820,7 +823,7 @@
                         <button class="btn" onclick="router.navigate('settings')">設定</button>
                     </div>
                 </div>
-                <p class="small" style="text-align: center; color: var(--text-secondary); opacity: 0.6;">v${APP_VERSION}</p>
+                <p class="small app-version" style="text-align: center; color: var(--text-secondary); opacity: 0.6;">${APP_VERSION ? 'v' + APP_VERSION : ''}</p>
             `;
         };
 
@@ -859,7 +862,7 @@
                         </div>`).join('')}</div>`
                     : `<p class="small muted">まだ登録がありません。「バスを調べる」画面の「＋ この区間を登録」から追加できます。</p>`}
                 </div>
-                <p class="small" style="text-align: center; color: var(--text-secondary); opacity: 0.6;">TimelyBus v${APP_VERSION}</p>
+                <p class="small app-version" style="text-align: center; color: var(--text-secondary); opacity: 0.6;">${APP_VERSION ? 'TimelyBus v' + APP_VERSION : ''}</p>
             `;
         };
 
@@ -1620,10 +1623,14 @@
         // Initialize
         render();
 
-        // オフライン対応（PDFとビューアを端末に保存する）。file:// で開いたときは使えないので登録しない
-        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-            navigator.serviceWorker.register('./sw.js?v=' + APP_VERSION).catch(err => console.warn('Service Worker 登録失敗', err));
-        }
+        fetch('./version.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
+            APP_VERSION = data.version || '';
+            if (['home', 'settings'].includes(router.current().name)) render();
+            // オフライン対応（PDFとビューアを端末に保存する）。file:// で開いたときは使えないので登録しない
+            if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js?v=' + APP_VERSION).catch(err => console.warn('Service Worker 登録失敗', err));
+            }
+        }).catch(() => {});
     </script>
 </body>
 </html>

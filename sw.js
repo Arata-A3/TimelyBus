@@ -1,5 +1,5 @@
 // オフライン対応用の Service Worker。
-// index.html から sw.js?v=<APP_VERSION> で登録されるので、APP_VERSION を上げると保存データが入れ替わる。
+// index.html から sw.js?v=<version.json のバージョン> で登録されるので、バージョンを上げると保存データが入れ替わる。
 
 const VERSION = new URL(self.location).searchParams.get('v') || 'dev';
 const CACHE = 'timelybus-' + VERSION;
@@ -10,6 +10,8 @@ const PRECACHE = [
     './',
     './icon.png',
     './manifest.webmanifest',
+    './version.json',
+    './version-history.js',
     './pdf/a1_naruto_weekday.pdf',
     './pdf/a2_naruto_weekend.pdf',
     './pdf/b19_bypassnaruto.pdf',
@@ -45,6 +47,8 @@ self.addEventListener('fetch', (event) => {
 
     if (req.mode === 'navigate') {
         event.respondWith(networkFirst(req, './'));
+    } else if (url.origin === self.location.origin && url.pathname.endsWith('/version.json')) {
+        event.respondWith(networkFirst(req, './version.json'));
     } else if (url.origin === self.location.origin) {
         event.respondWith(staleWhileRevalidate(req));
     } else if (url.href.startsWith(PDFJS)) {
