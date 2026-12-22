@@ -123,6 +123,8 @@
             line-height: 1.5;
             -webkit-font-smoothing: antialiased;
             font-variant-numeric: tabular-nums; /* 時刻の数字の幅をそろえる */
+            /* 日本語を文節の区切りで折り返す */
+            word-break: auto-phrase; line-break: strict; overflow-wrap: break-word; text-wrap: pretty;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -355,6 +357,9 @@
             border: 1px solid var(--border-color); background: var(--soft-bg-strong);
             color: var(--text-primary); font: inherit; font-size: 1.05rem; cursor: pointer;
         }
+        .icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
+        .swap-btn, .icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+        .chip .icon { width: 1.05em; height: 1.05em; vertical-align: -0.2em; margin-right: 2px; }
         .icon-btn.zoom-label { font-size: 0.85rem; min-width: 60px; font-variant-numeric: tabular-nums; }
         .viewer-scroll {
             flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
@@ -569,6 +574,15 @@
             }
         };
         // @@TIMETABLE_END
+
+        // ボタンのアイコン（24×24 の線画）
+        const ICON_PATHS = {
+            swap: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>',
+            back: '<path d="m15 18-6-6 6-6"/>',
+            plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+            minus: '<path d="M5 12h14"/>'
+        };
+        const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 
         // バージョンは version.json から読む（読めるまでは空）
         let APP_VERSION = '';
@@ -823,7 +837,7 @@
                         <button class="btn" onclick="router.navigate('settings')">設定</button>
                     </div>
                 </div>
-                <p class="small app-version" style="text-align: center; color: var(--text-secondary); opacity: 0.6;">${APP_VERSION ? 'v' + APP_VERSION : ''}</p>
+                <p class="small app-version" style="text-align: center; color: var(--text-secondary);">${APP_VERSION ? 'v' + APP_VERSION : ''}</p>
             `;
         };
 
@@ -833,7 +847,7 @@
             const saved = state.favorites.some(isCurrentRoute);
             return state.favorites.map((f, i) =>
                 `<button class="chip ${isCurrentRoute(f) ? 'active' : ''}" onclick="actions.applyFav(${i})">${esc(f.name)}</button>`).join('')
-                + (saved || state.from === state.to ? '' : `<button class="chip add" onclick="actions.addFav()">＋ この区間を登録</button>`);
+                + (saved || state.from === state.to ? '' : `<button class="chip add" onclick="actions.addFav()">${icon('plus')}この区間を登録</button>`);
         };
 
         const renderSettings = (root) => {
@@ -862,7 +876,7 @@
                         </div>`).join('')}</div>`
                     : `<p class="small muted">まだ登録がありません。「バスを調べる」画面の「＋ この区間を登録」から追加できます。</p>`}
                 </div>
-                <p class="small app-version" style="text-align: center; color: var(--text-secondary); opacity: 0.6;">${APP_VERSION ? 'TimelyBus v' + APP_VERSION : ''}</p>
+                <p class="small app-version" style="text-align: center; color: var(--text-secondary);">${APP_VERSION ? 'TimelyBus v' + APP_VERSION : ''}</p>
             `;
         };
 
@@ -889,7 +903,7 @@
                             <label for="from-stop">乗車</label>
                             <select id="from-stop" class="input-field" onchange="actions.setFrom(this.value)">${options(state.from)}</select>
                         </div>
-                        <button class="swap-btn" onclick="actions.swap()" aria-label="乗車と降車を入れ替え">⇅</button>
+                        <button class="swap-btn" onclick="actions.swap()" aria-label="乗車と降車を入れ替え">${icon('swap')}</button>
                         <div>
                             <label for="to-stop">降車</label>
                             <select id="to-stop" class="input-field" onchange="actions.setTo(this.value)">${options(state.to)}</select>
@@ -1301,11 +1315,11 @@
                 root.innerHTML = `
                     <div class="viewer">
                         <div class="viewer-bar">
-                            <button class="icon-btn" onclick="router.back('pdf')" aria-label="戻る">‹</button>
+                            <button class="icon-btn" onclick="router.back('pdf')" aria-label="戻る">${icon('back')}</button>
                             <div class="viewer-title">${esc(pdf.label)}</div>
-                            <button class="icon-btn" onclick="viewer.step(-1)" aria-label="縮小">−</button>
+                            <button class="icon-btn" onclick="viewer.step(-1)" aria-label="縮小">${icon('minus')}</button>
                             <button class="icon-btn zoom-label" id="zoom-label" onclick="viewer.fit()" aria-label="幅に合わせる">100%</button>
-                            <button class="icon-btn" onclick="viewer.step(1)" aria-label="拡大">＋</button>
+                            <button class="icon-btn" onclick="viewer.step(1)" aria-label="拡大">${icon('plus')}</button>
                         </div>
                         <div class="viewer-scroll" id="viewer-scroll">
                             <div class="viewer-pages" id="viewer-pages"><div class="viewer-msg" id="viewer-msg">読み込み中…</div></div>
